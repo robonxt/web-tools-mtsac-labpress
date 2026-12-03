@@ -23,7 +23,7 @@ interface DocumentSettingsModalProps {
   onSavePageSetupToLayout: (next: PageSetup) => void;
   onCreateSnapshot: (semester: string, label: string, note: string) => void;
   onOpenSnapshotDiff: (snapshot: LabSnapshot) => void;
-  onOpenCourseSetup: (section: 'layouts' | 'variables' | 'modules' | 'snapshots') => void;
+  onOpenCourseSetup: (section: 'layouts' | 'variables' | 'snapshots') => void;
   onClose: () => void;
 }
 

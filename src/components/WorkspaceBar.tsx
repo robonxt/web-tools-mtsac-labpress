@@ -9,7 +9,6 @@ import {
   FolderOpen,
   History,
   KeyRound,
-  Layers,
   ListTree,
   MoreHorizontal,
   Palette,
@@ -38,6 +37,8 @@ interface WorkspaceBarProps {
   showDocumentSettings: boolean;
   onOpenDocumentSettings: () => void;
   hasActiveLab?: boolean;
+  isEditingModule?: boolean;
+  onExitModuleEdit?: () => void;
   audienceMode: AudienceMode;
   onChangeAudience: (mode: AudienceMode) => void;
   onOpenExport: () => void;
@@ -50,7 +51,6 @@ const SETUP_TABS: Array<{
 }> = [
   { id: 'layouts', label: 'Layouts', icon: Palette },
   { id: 'variables', label: 'Variables', icon: Braces },
-  { id: 'modules', label: 'Modules', icon: Layers },
   { id: 'snapshots', label: 'Snapshots', icon: History },
 ];
 
@@ -70,6 +70,8 @@ export const WorkspaceBar: React.FC<WorkspaceBarProps> = ({
   showDocumentSettings,
   onOpenDocumentSettings,
   hasActiveLab = true,
+  isEditingModule = false,
+  onExitModuleEdit,
   audienceMode,
   onChangeAudience,
   onOpenExport,
@@ -225,17 +227,28 @@ export const WorkspaceBar: React.FC<WorkspaceBarProps> = ({
   /* ------------------------------ Editor Mode Bar ------------------------------ */
   return (
     <header className="h-[52px] shrink-0 bg-white border-b border-slate-200 px-3 flex items-center justify-between gap-2 select-none">
-      {/* Left Cluster: Library, Outline, Document Breadcrumb */}
+      {/* Left Cluster: Library / Back, Outline, Document Breadcrumb */}
       <div className="flex items-center gap-1.5 min-w-0">
-        <button
-          type="button"
-          onClick={() => onChangeView('library')}
-          title="Courses & Documents Library"
-          className="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-        >
-          <FolderOpen className="w-4 h-4 text-slate-500" />
-          Library
-        </button>
+        {isEditingModule ? (
+          <button
+            type="button"
+            onClick={onExitModuleEdit}
+            className="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200"
+          >
+            <ArrowLeft className="w-4 h-4 text-teal-700" />
+            {hasActiveLab ? 'Back to Document' : 'Back to Library'}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onChangeView('library')}
+            title="Courses & Documents Library"
+            className="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+          >
+            <FolderOpen className="w-4 h-4 text-slate-500" />
+            Library
+          </button>
+        )}
 
         <button
           type="button"

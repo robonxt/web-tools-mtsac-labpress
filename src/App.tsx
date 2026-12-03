@@ -76,6 +76,7 @@ export default function App() {
   const [showDocumentSettings, setShowDocumentSettings] = useState(false);
 
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
+  const [editingModuleId, setEditingModuleId] = useState<string | null>(null);
   const [focusedModuleId, setFocusedModuleId] = useState<string | null>(null);
   const [savedLabel, setSavedLabel] = useState('Saved');
 
@@ -175,6 +176,35 @@ export default function App() {
     [workspace.labs, workspace.activeLabId]
   );
 
+  const editingModule = useMemo(
+    () =>
+      editingModuleId
+        ? workspace.modules.find((m) => m.id === editingModuleId) || null
+        : null,
+    [workspace.modules, editingModuleId]
+  );
+
+  const editorLab: LabDocument | undefined = useMemo(() => {
+    if (editingModule) {
+      return {
+        id: editingModule.id,
+        courseId: activeLab?.courseId || workspace.courses[0]?.id || '',
+        docKind: 'guide',
+        labNumber: 'Module',
+        title: editingModule.title,
+        subtitle: editingModule.description,
+        estimatedTime: '',
+        layoutProfileId: activeLab?.layoutProfileId || workspace.layoutProfiles[0]?.id || '',
+        layoutOverrideId: null,
+        pageSetupOverride: null,
+        updatedAt: editingModule.updatedAt,
+        blocks: editingModule.blocks,
+        snapshots: [],
+      };
+    }
+    return activeLab;
+  }, [editingModule, activeLab, workspace.courses, workspace.layoutProfiles]);
+
   const activeCourse = useMemo(
     () => workspace.courses.find((c) => c.id === activeLab?.courseId),
     [workspace.courses, activeLab]
@@ -201,6 +231,22 @@ export default function App() {
       workspace.layoutProfiles[0]
     );
   }, [workspace.layoutProfiles, activeCourse, activeLab]);
+
+  const headerModule = useMemo(
+    () =>
+      activeLayout?.headerModuleId
+        ? workspace.modules.find((m) => m.id === activeLayout.headerModuleId) || null
+        : null,
+    [activeLayout?.headerModuleId, workspace.modules]
+  );
+
+  const footerModule = useMemo(
+    () =>
+      activeLayout?.footerModuleId
+        ? workspace.modules.find((m) => m.id === activeLayout.footerModuleId) || null
+        : null,
+    [activeLayout?.footerModuleId, workspace.modules]
+  );
 
   const activePageSetup = useMemo(
     () => resolvePageSetup(activeLayout, activeLab),
@@ -333,10 +379,44 @@ export default function App() {
 
   const updateActiveLab = useCallback(
     (updater: (lab: LabDocument) => LabDocument, recordHistory = true) => {
+      if (editingModule) {
+        commitWorkspace(
+          (prev) => ({
+            ...prev,
+            modules: prev.modules.map((m) => {
+              if (m.id !== editingModule.id) return m;
+              const updated = updater({
+                id: m.id,
+                courseId: '',
+                docKind: 'guide',
+                labNumber: 'Module',
+                title: m.title,
+                subtitle: m.description,
+                estimatedTime: '',
+                layoutProfileId: '',
+                layoutOverrideId: null,
+                pageSetupOverride: null,
+                updatedAt: m.updatedAt,
+                blocks: m.blocks,
+                snapshots: [],
+              });
+              return {
+                ...m,
+                title: updated.title,
+                description: updated.subtitle,
+                blocks: updated.blocks,
+                updatedAt: new Date().toISOString(),
+              };
+            }),
+          }),
+          recordHistory
+        );
+        return;
+      }
       if (!activeLab) return;
       updateLabById(activeLab.id, updater, recordHistory);
     },
-    [activeLab, updateLabById]
+    [editingModule, activeLab, updateLabById, commitWorkspace]
   );
 
   const handleChangePageSetupForDoc = useCallback(
@@ -440,6 +520,22 @@ export default function App() {
 
   const handleUpdateBlock = useCallback(
     (blockId: string, updated: LabBlock) => {
+      if (editingModule) {
+        const modId = editingModule.id;
+        commitGroupedWorkspace(`mod:${modId}:${blockId}`, (prev) => ({
+          ...prev,
+          modules: prev.modules.map((m) =>
+            m.id === modId
+              ? {
+                  ...m,
+                  updatedAt: new Date().toISOString(),
+                  blocks: m.blocks.map((b) => (b.id === blockId ? updated : b)),
+                }
+              : m
+          ),
+        }));
+        return;
+      }
       if (!activeLab) return;
       const labId = activeLab.id;
       commitGroupedWorkspace(`block:${labId}:${blockId}`, (prev) => ({
@@ -455,11 +551,28 @@ export default function App() {
         ),
       }));
     },
-    [activeLab, commitGroupedWorkspace]
+    [editingModule, activeLab, commitGroupedWorkspace]
   );
 
   const handleUpdateLabMeta = useCallback(
     (patch: Partial<Pick<LabDocument, 'labNumber' | 'title' | 'subtitle' | 'estimatedTime'>>) => {
+      if (editingModule) {
+        const modId = editingModule.id;
+        commitGroupedWorkspace(`modmeta:${modId}`, (prev) => ({
+          ...prev,
+          modules: prev.modules.map((m) =>
+            m.id === modId
+              ? {
+                  ...m,
+                  title: patch.title ?? m.title,
+                  description: patch.subtitle ?? m.description,
+                  updatedAt: new Date().toISOString(),
+                }
+              : m
+          ),
+        }));
+        return;
+      }
       if (!activeLab) return;
       const labId = activeLab.id;
       commitGroupedWorkspace(`meta:${labId}`, (prev) => ({
@@ -471,7 +584,7 @@ export default function App() {
         ),
       }));
     },
-    [activeLab, commitGroupedWorkspace]
+    [editingModule, activeLab, commitGroupedWorkspace]
   );
 
   const handleMoveBlock = useCallback(
@@ -1057,9 +1170,9 @@ export default function App() {
             onChangeView={setActiveView}
             setupSection={setupSection}
             onChangeSetupSection={setSetupSection}
-            courseCode={activeCourse?.code}
-            labNumber={activeLab?.labNumber || ''}
-            labTitle={activeLab?.title || ''}
+            courseCode={editingModule ? 'Shared Module' : activeCourse?.code}
+            labNumber={editorLab?.labNumber || ''}
+            labTitle={editorLab?.title || ''}
             savedLabel={savedLabel}
             missingVariables={missingVariables}
             onOpenVariables={() => openSetupSection('variables')}
@@ -1068,6 +1181,12 @@ export default function App() {
             showDocumentSettings={showDocumentSettings}
             onOpenDocumentSettings={() => setShowDocumentSettings(true)}
             hasActiveLab={Boolean(activeLab)}
+            isEditingModule={Boolean(editingModule)}
+            onExitModuleEdit={() => {
+              setEditingModuleId(null);
+              setSelectedBlockId(null);
+              if (!activeLab) setActiveView('library');
+            }}
             audienceMode={audienceMode}
             onChangeAudience={setAudienceMode}
             onOpenExport={() => setShowExportModal(true)}
@@ -1076,17 +1195,17 @@ export default function App() {
 
         {/* Workspace Content Area */}
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          {activeView === 'editor' && activeLab && activeLayout && (
+          {activeView === 'editor' && editorLab && activeLayout && (
             <EditorRibbon
               canUndo={history.length > 0}
               onUndo={handleUndo}
               canRedo={future.length > 0}
               onRedo={handleRedo}
               selectedBlock={
-                activeLab.blocks.find((b) => b.id === selectedBlockId) || null
+                editorLab.blocks.find((b) => b.id === selectedBlockId) || null
               }
-              selectedIndex={activeLab.blocks.findIndex((b) => b.id === selectedBlockId)}
-              totalBlocks={activeLab.blocks.length}
+              selectedIndex={editorLab.blocks.findIndex((b) => b.id === selectedBlockId)}
+              totalBlocks={editorLab.blocks.length}
               modules={workspace.modules}
               onInsertBlock={handleSmartInsert}
               onUpdateBlock={handleUpdateBlock}
@@ -1095,12 +1214,12 @@ export default function App() {
               onDeleteBlock={handleDeleteBlock}
             />
           )}
-          {activeView === 'editor' && activeLab && activeLayout && (
+          {activeView === 'editor' && editorLab && activeLayout && (
             <div className="flex-1 flex min-h-0 overflow-hidden relative">
               {/* On-Demand Left Document Outline Rail */}
               {showOutline && (
                 <OutlineRail
-                  lab={activeLab}
+                  lab={editorLab}
                   modules={workspace.modules}
                   selectedBlockId={selectedBlockId}
                   onJumpToBlock={(blockId) => {
@@ -1115,7 +1234,7 @@ export default function App() {
 
               {/* Centered Multi-Page WYSIWYG Paper Canvas */}
               <PaperCanvas
-                lab={activeLab}
+                lab={editorLab}
                 course={activeCourse}
                 layout={activeLayout}
                 pageSetup={activePageSetup}
@@ -1126,6 +1245,9 @@ export default function App() {
                 modules={workspace.modules}
                 selectedBlockId={selectedBlockId}
                 zoom={zoom}
+                isModuleEditor={Boolean(editingModule)}
+                headerModule={headerModule}
+                footerModule={footerModule}
                 onPageCountChange={setPageCount}
                 onSelectBlock={setSelectedBlockId}
                 onUpdateLabMeta={handleUpdateLabMeta}
@@ -1136,13 +1258,17 @@ export default function App() {
                 onInsertBlockAt={handleInsertBlockAt}
                 onConvertBlockType={handleConvertBlockType}
                 onReorderBlock={handleReorderBlock}
-                onSaveBlockAsModule={(blk) => setSaveModuleBlock(blk)}
-                onEditMasterModule={(moduleId) => openSetupSection('modules', moduleId)}
+                onSaveBlockAsModule={editingModule ? undefined : (blk) => setSaveModuleBlock(blk)}
+                onEditMasterModule={(moduleId) => {
+                  setEditingModuleId(moduleId);
+                  setSelectedBlockId(null);
+                  setActiveView('editor');
+                }}
                 onDetachModule={handleDetachModule}
               />
 
               {/* Document Settings Modal */}
-              {showDocumentSettings && (
+              {showDocumentSettings && activeLab && !editingModule && (
                 <DocumentSettingsModal
                   lab={activeLab}
                   courses={workspace.courses}
@@ -1167,11 +1293,11 @@ export default function App() {
             </div>
           )}
 
-          {activeView === 'editor' && activeLab && (
+          {activeView === 'editor' && editorLab && (
             <EditorStatusBar
               pageCount={pageCount}
-              blockCount={activeLab.blocks.length}
-              totalPoints={activeLab.blocks.reduce(
+              blockCount={editorLab.blocks.length}
+              totalPoints={editorLab.blocks.reduce(
                 (sum, b) => (b.type === 'response' ? sum + (b.points || 0) : sum),
                 0
               )}
@@ -1184,11 +1310,71 @@ export default function App() {
             <LibraryView
               courses={workspace.courses}
               labs={workspace.labs}
+              modules={workspace.modules}
+              headerModuleId={activeLayout?.headerModuleId}
+              footerModuleId={activeLayout?.footerModuleId}
               activeLabId={activeLab?.id || ''}
               onOpenLab={(id) => {
+                setEditingModuleId(null);
                 commitWorkspace((prev) => ({ ...prev, activeLabId: id }), false);
                 setSelectedBlockId(null);
                 setActiveView('editor');
+              }}
+              onOpenModule={(moduleId) => {
+                setEditingModuleId(moduleId);
+                setSelectedBlockId(null);
+                setActiveView('editor');
+              }}
+              onCreateModule={() => {
+                const modId = createId('mod');
+                const newMod: ReusableModule = {
+                  id: modId,
+                  title: 'Untitled Module',
+                  category: 'Shared',
+                  description: '',
+                  updatedAt: new Date().toISOString(),
+                  blocks: [createDefaultBlock('paragraph')],
+                };
+                commitWorkspace((prev) => ({
+                  ...prev,
+                  modules: [newMod, ...prev.modules],
+                }));
+                setEditingModuleId(modId);
+                setSelectedBlockId(null);
+                setActiveView('editor');
+              }}
+              onDeleteModule={(moduleId) => {
+                commitWorkspace((prev) => ({
+                  ...prev,
+                  modules: prev.modules.filter((m) => m.id !== moduleId),
+                  layoutProfiles: prev.layoutProfiles.map((lp) => ({
+                    ...lp,
+                    headerModuleId: lp.headerModuleId === moduleId ? null : lp.headerModuleId,
+                    footerModuleId: lp.footerModuleId === moduleId ? null : lp.footerModuleId,
+                  })),
+                }));
+                if (editingModuleId === moduleId) setEditingModuleId(null);
+                showToast('Deleted module');
+              }}
+              onAssignHeaderModule={(moduleId) => {
+                if (!activeLayout) return;
+                commitWorkspace((prev) => ({
+                  ...prev,
+                  layoutProfiles: prev.layoutProfiles.map((lp) =>
+                    lp.id === activeLayout.id ? { ...lp, headerModuleId: moduleId } : lp
+                  ),
+                }));
+                showToast(moduleId ? 'Assigned Header Module' : 'Reset to Default Header');
+              }}
+              onAssignFooterModule={(moduleId) => {
+                if (!activeLayout) return;
+                commitWorkspace((prev) => ({
+                  ...prev,
+                  layoutProfiles: prev.layoutProfiles.map((lp) =>
+                    lp.id === activeLayout.id ? { ...lp, footerModuleId: moduleId } : lp
+                  ),
+                }));
+                showToast(moduleId ? 'Assigned Footer Module' : 'Reset to Default Footer');
               }}
               onOpenNewLab={(cid) =>
                 setNewLabCourseId(

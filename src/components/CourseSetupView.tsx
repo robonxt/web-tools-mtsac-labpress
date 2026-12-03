@@ -10,7 +10,6 @@ import {
 } from '../types/lab';
 import { LayoutsView } from './LayoutsView';
 import { VariablesView } from './VariablesView';
-import { ModulesView } from './ModulesView';
 
 interface CourseSetupViewProps {
   section: SetupSection;
@@ -125,21 +124,6 @@ export const CourseSetupView: React.FC<CourseSetupViewProps> = ({
             onDeleteCourseVariable={onDeleteCourseVariable}
             onUpdateCourseMeta={onUpdateCourseMeta}
             onCopyToken={onCopyToken}
-          />
-        )}
-
-        {section === 'modules' && (
-          <ModulesView
-            modules={modules}
-            labs={labs}
-            courses={courses}
-            defaultLayout={activeLayout}
-            globalVariables={globalVariables}
-            initialModuleId={focusedModuleId}
-            onSaveModule={onSaveModule}
-            onCreateModule={onCreateModule}
-            onDeleteModule={onDeleteModule}
-            onOpenLab={onOpenLab}
           />
         )}
 

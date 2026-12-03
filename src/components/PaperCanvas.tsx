@@ -47,6 +47,9 @@ interface PaperCanvasProps {
   zoom: number;
   readOnly?: boolean;
   printMode?: boolean;
+  isModuleEditor?: boolean;
+  headerModule?: ReusableModule | null;
+  footerModule?: ReusableModule | null;
   onPageCountChange?: (count: number) => void;
   onSelectBlock?: (blockId: string | null) => void;
   onUpdateLabMeta?: (
@@ -84,6 +87,9 @@ export const PaperCanvas: React.FC<PaperCanvasProps> = ({
   zoom,
   readOnly = false,
   printMode = false,
+  isModuleEditor = false,
+  headerModule = null,
+  footerModule = null,
   onPageCountChange,
   onSelectBlock,
   onUpdateLabMeta,
@@ -461,6 +467,62 @@ export const PaperCanvas: React.FC<PaperCanvasProps> = ({
   }, [pages.length, onPageCountChange]);
 
   const renderDocumentHeader = () => {
+    if (isModuleEditor) {
+      return (
+        <header className="pb-4 mb-6 border-b border-teal-200">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-teal-700 mb-1">
+            Shared Module
+          </div>
+          {!readOnly && onUpdateLabMeta ? (
+            <>
+              <AutoGrowTextarea
+                value={lab.title}
+                onChange={(nextTitle) => onUpdateLabMeta({ title: nextTitle })}
+                placeholder="Module title..."
+                ariaLabel="Module title"
+                singleLineWrap
+                className="w-full font-bold text-[22px] leading-tight tracking-tight text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-teal-600 focus:outline-none"
+              />
+              <AutoGrowTextarea
+                value={lab.subtitle}
+                onChange={(nextSubtitle) => onUpdateLabMeta({ subtitle: nextSubtitle })}
+                placeholder="Optional module description..."
+                ariaLabel="Module description"
+                singleLineWrap
+                className="w-full mt-1.5 text-sm text-slate-600 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-teal-600 focus:outline-none"
+              />
+            </>
+          ) : (
+            <h1 className="text-[22px] font-bold text-slate-900">{lab.title}</h1>
+          )}
+        </header>
+      );
+    }
+
+    if (headerModule && headerModule.blocks.length > 0) {
+      return (
+        <header className="mb-6 space-y-2">
+          {headerModule.blocks.map((blk, i) => (
+            <BlockView
+              key={`hdr-${blk.id}`}
+              block={blk}
+              index={i}
+              totalBlocks={headerModule.blocks.length}
+              isSelected={false}
+              readOnly={true}
+              printMode={printMode}
+              codePrintTheme={codePrintTheme}
+              audienceMode={audienceMode}
+              layout={layout}
+              variables={variables}
+              showRawTokens={showRawTokens}
+              modules={modules}
+            />
+          ))}
+        </header>
+      );
+    }
+
     const kindLabel = KIND_LABELS[lab.docKind || 'lab'] || 'Lab Manual';
     const metaParts = [
       course?.code || 'Course',
@@ -1082,14 +1144,43 @@ export const PaperCanvas: React.FC<PaperCanvasProps> = ({
                   </div>
 
                   {/* True Running Footer on Every Physical Page */}
-                  <footer className="mt-6 pt-2.5 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500 tabular-nums shrink-0">
-                    <span className="truncate">{resolvedFooter}</span>
-                    <span className="shrink-0 ml-4">
-                      {layout.showPageNumbers
-                        ? `${editionLabel} · Page ${page.pageNumber} of ${totalPages}`
-                        : editionLabel}
-                    </span>
-                  </footer>
+                  {!isModuleEditor && (
+                    footerModule && footerModule.blocks.length > 0 ? (
+                      <footer className="mt-6 pt-2.5 border-t border-slate-200 space-y-1.5 shrink-0">
+                        {footerModule.blocks.map((blk, i) => (
+                          <BlockView
+                            key={`ftr-${blk.id}`}
+                            block={blk}
+                            index={i}
+                            totalBlocks={footerModule.blocks.length}
+                            isSelected={false}
+                            readOnly={true}
+                            printMode={printMode}
+                            codePrintTheme={codePrintTheme}
+                            audienceMode={audienceMode}
+                            layout={layout}
+                            variables={variables}
+                            showRawTokens={showRawTokens}
+                            modules={modules}
+                          />
+                        ))}
+                        {layout.showPageNumbers && (
+                          <div className="text-right text-[11px] text-slate-500 tabular-nums">
+                            {editionLabel} · Page {page.pageNumber} of {totalPages}
+                          </div>
+                        )}
+                      </footer>
+                    ) : (
+                      <footer className="mt-6 pt-2.5 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500 tabular-nums shrink-0">
+                        <span className="truncate">{resolvedFooter}</span>
+                        <span className="shrink-0 ml-4">
+                          {layout.showPageNumbers
+                            ? `${editionLabel} · Page ${page.pageNumber} of ${totalPages}`
+                            : editionLabel}
+                        </span>
+                      </footer>
+                    )
+                  )}
                 </article>
               </div>
 

@@ -1,6 +1,6 @@
 export type WorkspaceView = 'library' | 'editor' | 'setup';
 
-export type SetupSection = 'layouts' | 'variables' | 'modules' | 'snapshots';
+export type SetupSection = 'layouts' | 'variables' | 'snapshots';
 
 export type DocKind = 'lab' | 'homework' | 'guide';
 
@@ -59,6 +59,8 @@ export interface LayoutProfile {
   blockSpacing?: SpacingScale;
   showPageNumbers: boolean;
   footerTemplate: string;
+  headerModuleId?: string | null;
+  footerModuleId?: string | null;
   codePrintTheme?: CodePrintTheme;
   pageSetup?: PageSetup;
 }

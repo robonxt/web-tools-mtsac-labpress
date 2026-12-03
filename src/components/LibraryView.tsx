@@ -7,17 +7,27 @@ import {
   FileText,
   FileUp,
   FolderPlus,
+  Layers,
+  Plus,
   RefreshCw,
   Search,
   Trash2,
 } from 'lucide-react';
-import { Course, LabDocument } from '../types/lab';
+import { Course, LabDocument, ReusableModule } from '../types/lab';
 
 interface LibraryViewProps {
   courses: Course[];
   labs: LabDocument[];
+  modules: ReusableModule[];
+  headerModuleId?: string | null;
+  footerModuleId?: string | null;
   activeLabId: string;
   onOpenLab: (labId: string) => void;
+  onOpenModule: (moduleId: string) => void;
+  onCreateModule: () => void;
+  onDeleteModule: (moduleId: string) => void;
+  onAssignHeaderModule: (moduleId: string | null) => void;
+  onAssignFooterModule: (moduleId: string | null) => void;
   onOpenNewLab: (courseId?: string) => void;
   onOpenNewCourse: () => void;
   onOpenRolloverCourse: (courseId: string) => void;
@@ -38,8 +48,16 @@ const KIND_LABELS: Record<string, string> = {
 export const LibraryView: React.FC<LibraryViewProps> = ({
   courses,
   labs,
+  modules,
+  headerModuleId,
+  footerModuleId,
   activeLabId,
   onOpenLab,
+  onOpenModule,
+  onCreateModule,
+  onDeleteModule,
+  onAssignHeaderModule,
+  onAssignFooterModule,
   onOpenNewLab,
   onOpenNewCourse,
   onOpenRolloverCourse,
@@ -348,6 +366,108 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
             </div>
           </>
         )}
+
+        {/* Shared Modules (Reusable Sections, Headers & Footers) */}
+        <section className="bg-white border border-slate-200 rounded-xl shadow-2xs overflow-hidden">
+          <div className="px-5 py-3.5 bg-slate-50/70 border-b border-slate-200 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                Shared Modules, Headers &amp; Footers
+              </h2>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Edit in the main workspace editor and reuse across labs or assign as Header / Footer
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onCreateModule}
+              className="inline-flex items-center gap-1.5 min-h-[32px] px-3 py-1 text-xs font-medium text-teal-800 bg-teal-50 hover:bg-teal-100 rounded-md transition-colors cursor-pointer shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              New Module
+            </button>
+          </div>
+
+          {modules.length === 0 ? (
+            <div className="px-5 py-8 text-center text-xs text-slate-400">
+              No shared modules yet. Create one to reuse sections, headers, or footers across documents.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {modules.map((mod) => {
+                const isHeader = headerModuleId === mod.id;
+                const isFooter = footerModuleId === mod.id;
+                return (
+                  <div
+                    key={mod.id}
+                    className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/80 transition-colors"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onOpenModule(mod.id)}
+                      className="flex-1 min-w-0 text-left flex items-center gap-3 cursor-pointer"
+                    >
+                      <Layers className="w-4 h-4 text-teal-600 shrink-0" />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-slate-900 truncate">
+                            {mod.title || 'Untitled Module'}
+                          </span>
+                          {isHeader && (
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 shrink-0">
+                              Header
+                            </span>
+                          )}
+                          {isFooter && (
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 shrink-0">
+                              Footer
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">
+                          {mod.blocks.length} {mod.blocks.length === 1 ? 'section' : 'sections'}
+                        </div>
+                      </div>
+                    </button>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onAssignHeaderModule(isHeader ? null : mod.id)}
+                        className={`min-h-[30px] px-2.5 py-1 text-[11px] font-medium rounded-md border transition-colors cursor-pointer ${
+                          isHeader
+                            ? 'bg-blue-50 border-blue-200 text-blue-700'
+                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        {isHeader ? 'Unset Header' : 'Set Header'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onAssignFooterModule(isFooter ? null : mod.id)}
+                        className={`min-h-[30px] px-2.5 py-1 text-[11px] font-medium rounded-md border transition-colors cursor-pointer ${
+                          isFooter
+                            ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        {isFooter ? 'Unset Footer' : 'Set Footer'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteModule(mod.id)}
+                        title="Delete module"
+                        className="min-h-[30px] min-w-[30px] p-1.5 flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

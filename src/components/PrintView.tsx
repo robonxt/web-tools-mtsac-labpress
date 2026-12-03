@@ -37,6 +37,12 @@ export const PrintView: React.FC<PrintViewProps> = ({
   const effectiveSetup = pageSetup || resolvePageSetup(layout, lab);
   const geometry = computePageGeometry(effectiveSetup);
   const variables = buildVariableMap(globalVariables, course, lab);
+  const headerModule = layout.headerModuleId
+    ? modules.find((m) => m.id === layout.headerModuleId) || null
+    : null;
+  const footerModule = layout.footerModuleId
+    ? modules.find((m) => m.id === layout.footerModuleId) || null
+    : null;
 
   return (
     <div className="print-only-root">
@@ -52,6 +58,8 @@ export const PrintView: React.FC<PrintViewProps> = ({
         variables={variables}
         showRawTokens={false}
         modules={modules}
+        headerModule={headerModule}
+        footerModule={footerModule}
         selectedBlockId={null}
         zoom={100}
         readOnly={true}

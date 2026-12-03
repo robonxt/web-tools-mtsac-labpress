@@ -325,6 +325,53 @@ export const LayoutsView: React.FC<LayoutsViewProps> = ({
             />
           </label>
 
+          {/* Module Header & Footer Assignment */}
+          <div className="pt-4 border-t border-slate-200 space-y-3">
+            <span className="text-[11px] font-semibold text-slate-700">
+              Custom Header &amp; Footer Modules
+            </span>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-medium text-slate-500">Header Module</span>
+              <select
+                value={selected.headerModuleId || ''}
+                onChange={(e) =>
+                  onUpdateLayout({
+                    ...selected,
+                    headerModuleId: e.target.value || null,
+                  })
+                }
+                className="w-full text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5 focus:outline-none focus:bg-white focus:border-blue-600"
+              >
+                <option value="">Default Document Header</option>
+                {modules.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-medium text-slate-500">Footer Module</span>
+              <select
+                value={selected.footerModuleId || ''}
+                onChange={(e) =>
+                  onUpdateLayout({
+                    ...selected,
+                    footerModuleId: e.target.value || null,
+                  })
+                }
+                className="w-full text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5 focus:outline-none focus:bg-white focus:border-blue-600"
+              >
+                <option value="">Default Running Footer</option>
+                {modules.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
           {/* Default Page Setup */}
           <div className="pt-4 border-t border-slate-200 space-y-2.5">
             <div className="flex items-center justify-between">
