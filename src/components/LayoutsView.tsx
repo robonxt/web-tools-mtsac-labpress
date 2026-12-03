@@ -112,32 +112,6 @@ export const LayoutsView: React.FC<LayoutsViewProps> = ({
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
 
           {/* Header Style */}
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-medium text-slate-500">Header Layout</span>
-            <div className="grid grid-cols-3 gap-1.5">
-              {(
-                [
-                  { id: 'banner', label: 'Top Banner' },
-                  { id: 'editorial', label: 'Clean Rule' },
-                  { id: 'grid', label: 'Info Grid' },
-                ] as Array<{ id: HeaderVariant; label: string }>
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => onUpdateLayout({ ...selected, headerVariant: opt.id })}
-                  className={`py-1.5 px-2 text-xs font-medium rounded border transition-colors cursor-pointer ${
-                    selected.headerVariant === opt.id
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
           {/* Typography */}
           <div className="space-y-1.5">
             <span className="text-[11px] font-medium text-slate-500">Document Typography</span>

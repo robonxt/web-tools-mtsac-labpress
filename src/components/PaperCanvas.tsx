@@ -501,7 +501,16 @@ export const PaperCanvas: React.FC<PaperCanvasProps> = ({
 
     if (headerModule && headerModule.blocks.length > 0) {
       return (
-        <header className="mb-6 space-y-2">
+        <header className="mb-6 space-y-2 relative group/hdr">
+          {!readOnly && !printMode && onEditMasterModule && (
+            <button
+              type="button"
+              onClick={() => onEditMasterModule(headerModule.id)}
+              className="absolute right-0 top-0 z-10 opacity-0 group-hover/hdr:opacity-100 focus:opacity-100 transition-opacity px-2.5 py-1 text-[11px] font-medium text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-md shadow-2xs cursor-pointer"
+            >
+              Edit Header
+            </button>
+          )}
           {headerModule.blocks.map((blk, i) => (
             <BlockView
               key={`hdr-${blk.id}`}
@@ -523,19 +532,7 @@ export const PaperCanvas: React.FC<PaperCanvasProps> = ({
       );
     }
 
-    const kindLabel = KIND_LABELS[lab.docKind || 'lab'] || 'Lab Manual';
-    const metaParts = [
-      course?.code || 'Course',
-      course?.semester || '',
-      layout.professorName,
-      kindLabel,
-      lab.estimatedTime,
-      totalPoints > 0 ? `${totalPoints} pts` : '',
-      editionLabel,
-    ].filter(Boolean);
-    const metaLine = metaParts.join(' · ');
-
-    const headerRecalcKey = `${lab.id}-${geometry.contentWidthPx}-${layout.headerVariant}-${effectiveHeaderSpacing}-${layout.fontFamily}-${layout.density}`;
+    const headerRecalcKey = `${lab.id}-${geometry.contentWidthPx}-${effectiveHeaderSpacing}-${layout.fontFamily}-${layout.density}`;
 
     const titleRowGapClass =
       effectiveHeaderSpacing === 'tight'
@@ -630,71 +627,11 @@ export const PaperCanvas: React.FC<PaperCanvasProps> = ({
       </p>
     ) : null;
 
-    if (layout.headerVariant === 'banner') {
-      return (
-        <header
-          className={`bg-slate-50 border border-slate-200 ${bannerPaddingClass}`}
-          style={{ borderTopWidth: '3px', borderTopColor: layout.accentColor }}
-        >
-          <div className="text-xs text-slate-500 mb-1.5 tabular-nums break-words">{metaLine}</div>
-          {editableTitle}
-          {editableSubtitle}
-        </header>
-      );
-    }
-
-    if (layout.headerVariant === 'grid') {
-      return (
-        <header className={`${rulePaddingClass} border-b border-slate-300`}>
-          <div className={`flex items-start justify-between ${gridGapClass}`}>
-            <div className="flex-1 min-w-0">
-              <div className="text-xs font-medium text-slate-500 mb-1 break-words">
-                {course?.code} — {course?.title} · {kindLabel}
-              </div>
-              {editableTitle}
-              {editableSubtitle}
-            </div>
-            <div className="w-48 shrink-0 bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-700 space-y-0.5 tabular-nums break-words">
-              <div>
-                <span className="text-slate-400">Instructor: </span>
-                <span className="font-medium text-slate-900">{layout.professorName}</span>
-              </div>
-              <div>
-                <span className="text-slate-400">Term: </span>
-                <span className="font-medium text-slate-900">{course?.semester}</span>
-              </div>
-              <div>
-                <span className="text-slate-400">Duration: </span>
-                <span className="font-medium text-slate-900">{lab.estimatedTime}</span>
-              </div>
-              {totalPoints > 0 && (
-                <div>
-                  <span className="text-slate-400">Total Points: </span>
-                  <span className="font-semibold text-slate-900">{totalPoints} pts</span>
-                </div>
-              )}
-              <div>
-                <span className="text-slate-400">Edition: </span>
-                <span
-                  className={`font-semibold ${
-                    audienceMode === 'instructor' ? 'text-amber-800' : 'text-slate-900'
-                  }`}
-                >
-                  {editionLabel}
-                </span>
-              </div>
-            </div>
-          </div>
-        </header>
-      );
-    }
-
     return (
       <header
         className={rulePaddingClass}
         style={{ borderBottomWidth: '2px', borderBottomColor: layout.accentColor }}
       >
-        <div className="text-xs text-slate-500 mb-1.5 tabular-nums break-words">{metaLine}</div>
         {editableTitle}
         {editableSubtitle}
       </header>

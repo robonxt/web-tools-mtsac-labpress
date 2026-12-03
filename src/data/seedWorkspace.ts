@@ -24,12 +24,36 @@ export function createEmptyWorkspace(): WorkspaceState {
         blockSpacing: 'normal',
         showPageNumbers: true,
         footerTemplate: '{{course_code}} · {{lab_number}} · {{semester}}',
+        headerModuleId: 'mod_default_header',
         codePrintTheme: 'light',
         pageSetup: { ...DEFAULT_PAGE_SETUP, margins: { ...DEFAULT_PAGE_SETUP.margins } },
       },
     ],
     courses: [],
-    modules: [],
+    modules: [
+      {
+        id: 'mod_default_header',
+        title: 'Document Header',
+        category: 'Header',
+        description: 'Default header module rendered at the top of documents',
+        updatedAt: new Date().toISOString(),
+        blocks: [
+          {
+            id: 'blk_hdr_title',
+            type: 'heading',
+            level: 1,
+            text: '{{course_code}} — {{lab_number}}: {{lab_title}}',
+            audience: 'all',
+          },
+          {
+            id: 'blk_hdr_meta',
+            type: 'paragraph',
+            text: '{{semester}}',
+            audience: 'all',
+          },
+        ],
+      },
+    ],
     labs: [],
     activeLabId: '',
   };
