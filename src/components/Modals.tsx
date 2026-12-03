@@ -1138,6 +1138,7 @@ export const NewLabModal: React.FC<NewLabModalProps> = ({
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
+                  { id: 'partLab', label: 'Part-Based Lab Manual' },
                   { id: 'programming', label: 'Programming / CS Lab' },
                   { id: 'networking', label: 'IT / Networking Lab' },
                   { id: 'worksheet', label: 'Homework / Worksheet' },

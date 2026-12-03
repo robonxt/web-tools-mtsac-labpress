@@ -138,9 +138,97 @@ export function cloneBlockWithFreshIds(block: LabBlock): LabBlock {
   return copy;
 }
 
-export type LabTemplateKind = 'blank' | 'programming' | 'networking' | 'worksheet';
+export type LabTemplateKind = 'blank' | 'partLab' | 'programming' | 'networking' | 'worksheet';
 
 export function buildTemplateBlocks(kind: LabTemplateKind, defaultModuleId?: string): LabBlock[] {
+  if (kind === 'partLab') {
+    return [
+      {
+        id: createId('blk'),
+        type: 'table',
+        caption: '',
+        headers: ['Name', 'Computer #', 'Group / Switch #'],
+        rows: [['', '', '']],
+        audience: 'all',
+      },
+      {
+        id: createId('blk'),
+        type: 'heading',
+        level: 2,
+        text: 'Introduction',
+        audience: 'all',
+      },
+      {
+        id: createId('blk'),
+        type: 'paragraph',
+        text: '',
+        audience: 'all',
+      },
+      {
+        id: createId('blk'),
+        type: 'heading',
+        level: 2,
+        text: 'Part 1',
+        audience: 'all',
+      },
+      {
+        id: createId('blk'),
+        type: 'paragraph',
+        text: '',
+        audience: 'all',
+      },
+      {
+        id: createId('blk'),
+        type: 'steps',
+        title: 'Instructions',
+        startNumber: 1,
+        audience: 'all',
+        items: [
+          {
+            id: createId('stp'),
+            title: '',
+            body: '',
+            minutes: '',
+            checkpoint: '',
+          },
+        ],
+      },
+      {
+        id: createId('blk'),
+        type: 'response',
+        prompt: '',
+        points: 5,
+        answerLines: 3,
+        instructorSolution: '',
+        audience: 'all',
+      },
+      {
+        id: createId('blk'),
+        type: 'callout',
+        variant: 'caution',
+        title: 'Lab Cleanup Reminder',
+        body: '',
+        audience: 'all',
+      },
+      {
+        id: createId('blk'),
+        type: 'heading',
+        level: 2,
+        text: 'Review Questions',
+        audience: 'all',
+      },
+      {
+        id: createId('blk'),
+        type: 'response',
+        prompt: '',
+        points: 5,
+        answerLines: 3,
+        instructorSolution: '',
+        audience: 'all',
+      },
+    ];
+  }
+
   if (kind === 'blank') {
     return [
       {

@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Clock,
   Copy,
   FilePlus2,
   FileText,
+  FileUp,
   FolderPlus,
   RefreshCw,
   Search,
@@ -25,6 +26,7 @@ interface LibraryViewProps {
   onDeleteCourse: (courseId: string) => void;
   onOpenCourseSetup: () => void;
   onLoadSampleWorkspace: () => void;
+  onImportDocx: (file: File) => void;
 }
 
 const KIND_LABELS: Record<string, string> = {
@@ -46,10 +48,12 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   onDeleteCourse,
   onOpenCourseSetup,
   onLoadSampleWorkspace,
+  onImportDocx,
 }) => {
   const [query, setQuery] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmDeleteCourseId, setConfirmDeleteCourseId] = useState<string | null>(null);
+  const docxInputRef = useRef<HTMLInputElement | null>(null);
 
   const filteredLabs = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -84,6 +88,27 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={docxInputRef}
+              type="file"
+              accept=".docx"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                  onImportDocx(file);
+                }
+                e.target.value = '';
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => docxInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-md transition-colors cursor-pointer"
+            >
+              <FileUp className="w-3.5 h-3.5 text-blue-600" />
+              Import .docx
+            </button>
             <button
               type="button"
               onClick={onOpenCourseSetup}

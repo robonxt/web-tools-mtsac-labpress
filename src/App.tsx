@@ -25,6 +25,7 @@ import {
   LabTemplateKind,
 } from './lib/blockFactory';
 import { buildVariableMap, findMissingVariablesInLab } from './lib/variables';
+import { parseDocxFile } from './lib/docxImporter';
 import { resolvePageSetup } from './lib/pageGeometry';
 import {
   exportCoursePacketZip,
@@ -984,6 +985,61 @@ export default function App() {
     showToast('Loaded sample course workspace');
   };
 
+  const handleImportDocx = async (file: File) => {
+    try {
+      const parsed = await parseDocxFile(file);
+      const labId = createId('lab');
+      const layoutId = workspace.layoutProfiles[0]?.id || 'layout_default';
+      let targetCourseId = activeLab?.courseId || workspace.courses[0]?.id || '';
+
+      commitWorkspace((prev) => {
+        const nextCourses = [...prev.courses];
+        if (!targetCourseId) {
+          targetCourseId = createId('course');
+          nextCourses.push({
+            id: targetCourseId,
+            code: 'Course',
+            title: 'Imported Documents',
+            professor: '',
+            semester: '',
+            defaultLayoutId: layoutId,
+            variables: {},
+          });
+        }
+
+        const newLab: LabDocument = {
+          id: labId,
+          courseId: targetCourseId,
+          docKind: 'lab',
+          labNumber: parsed.labNumber,
+          title: parsed.title,
+          subtitle: '',
+          estimatedTime: '',
+          layoutProfileId: layoutId,
+          layoutOverrideId: null,
+          pageSetupOverride: null,
+          updatedAt: new Date().toISOString(),
+          blocks: parsed.blocks,
+          snapshots: [],
+        };
+
+        return {
+          ...prev,
+          courses: nextCourses,
+          labs: [...prev.labs, newLab],
+          activeLabId: labId,
+        };
+      });
+
+      setSelectedBlockId(null);
+      setActiveView('editor');
+      showToast(`Imported "${parsed.title}" (${parsed.blocks.length} sections)`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to import .docx file';
+      showToast(message);
+    }
+  };
+
   const diffLab = activeDiff
     ? workspace.labs.find((l) => l.id === activeDiff.labId) || null
     : null;
@@ -1146,6 +1202,7 @@ export default function App() {
               onDeleteCourse={handleDeleteCourse}
               onOpenCourseSetup={() => openSetupSection('layouts')}
               onLoadSampleWorkspace={handleLoadSampleWorkspace}
+              onImportDocx={handleImportDocx}
             />
           )}
 
